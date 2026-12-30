@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R53 garage diorama</title>
+<meta name="description" content="Interactive 3D diorama of a yellow R53 Cooper S on stands in a small garage, with the full drivetrain inside at true scale. Open the hood, doors and hatch, switch the lights, change paint, slice the car open, x-ray or explode it, click any part, rev the engine and shift gears to turn the front wheels. Also: car cutaway, exploded view, engine simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1e20;--mut:#5a6164;--bg1:#eef0ef;--bg2:#b9bfc0;--red:#c4161c;--panel:#ffffff;--line:#dcdfe0;--fill:#eff1f1;--in:#3b82c4;--co:#8a63b8;--po:#e4572e;--ex:#8b7d72;--r:8px;--head:52px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--ink);background:radial-gradient(110% 85% at 50% 40%,var(--bg1),var(--bg2));font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,select,input{touch-action:manipulation}nav,#dock,#tools,#bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+h1,h2,.b{font-weight:600;line-height:1.15;margin:0}
+[hidden]{display:none!important}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+#view{position:absolute;inset:0;touch-action:none}#view canvas{display:block}
+
+#bar{position:absolute;inset:0 0 auto;height:var(--head);display:flex;align-items:center;gap:28px;padding:0 12px 0 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+#bar h1{font-size:18px;white-space:nowrap}
+#scope{display:flex;align-self:stretch;gap:4px;flex:1}
+#scope button{border:0;background:none;padding:2px 12px 0;color:var(--mut);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+#scope button:hover{color:var(--ink)}#scope button[aria-pressed=true]{color:var(--ink);border-color:var(--red)}
+
+.btn,#dock select,#tools button,.act button{white-space:pre;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-weight:500;white-space:nowrap}
+.btn:hover,#tools button:hover,.act button:hover,#dock select:hover{border-color:#a9b0b2}
+.btn[aria-pressed=true],#tools button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#details[aria-pressed=true]{background:var(--fill);border-color:var(--line);color:var(--ink)}
+
+.card{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 2px 10px #0f171a14}
+#look{left:16px;top:calc(var(--head) + 16px);width:214px;padding:6px;display:grid;gap:1px;max-height:calc(100% - var(--head) - var(--dock,140px) - 32px);overflow:auto;scrollbar-width:thin}
+#look button{border:0;background:none;border-radius:5px;min-height:34px;padding:5px 10px;text-align:left;line-height:1.25}
+#look button:hover{background:var(--fill)}#look button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:500}
+
+#info{right:16px;top:calc(var(--head) + 16px);width:324px;max-height:calc(100% - var(--head) - var(--dock,140px) - 32px);display:flex;flex-direction:column}
+#close{position:absolute;right:8px;top:8px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--panel);color:var(--mut)}#close:hover{background:var(--fill);color:var(--ink)}
+#infoc{overflow:auto;padding:15px 16px 16px;scrollbar-width:thin}
+#info h2{font-size:18px;margin:0 36px 8px 0}#info p{margin:0 0 12px}#info .tag{color:var(--mut);margin-top:-4px}
+#info dl{margin:0 0 14px;border-top:1px solid var(--line)}
+#info dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+#info dt{color:var(--mut)}#info dd{margin:0;font-weight:500;text-align:right}
+#info dd small{display:block;font-weight:400;font-size:13px;color:var(--mut);line-height:1.2}
+.act{display:flex;flex-wrap:wrap;gap:6px}#info .act .p{background:var(--ink);border-color:var(--ink);color:#fff}#info .act button{white-space:normal;text-align:left}
+#info ul{margin:0 0 14px;padding:0;list-style:none}
+#info li button{border:0;background:none;border-radius:5px;padding:6px 8px;margin:0 -8px;text-align:left;width:calc(100% + 16px);min-height:34px}#info li button:hover{background:var(--fill)}
+#info a{color:var(--red)}#info summary{cursor:pointer;font-weight:500;min-height:30px}#info details p{margin-top:6px}#info details li{margin-bottom:8px}#info details span{color:var(--mut);font-size:14px}
+
+#tools{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,140px) + 8px);display:flex;align-items:center;gap:6px;padding:6px;max-width:calc(100% - 32px)}
+#mode{display:flex;background:var(--fill);border-radius:6px;padding:2px}
+#tools #mode button{border:0;background:none;min-height:32px;border-radius:5px;color:var(--mut)}#tools #mode button:hover{color:var(--ink)}
+#tools #mode button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0f171a2e}
+#tools label{display:flex;align-items:center;gap:8px;padding:0 8px;white-space:nowrap}
+input[type=range]{accent-color:var(--red);height:28px}#expl{width:120px}
+#cutbox{left:50%;transform:translateX(-50%);bottom:calc(var(--dock,140px) + 66px);display:flex;gap:10px;align-items:center;padding:6px 6px 6px 14px;white-space:nowrap}#cutpos{width:150px}
+#cutbox select{min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 6px}
+
+#dock{position:absolute;inset:auto 0 0;background:var(--panel);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:auto auto minmax(260px,1fr);gap:0 24px}
+#dock .col{display:grid;gap:8px;align-content:center}#dock .col+.col{border-left:1px solid var(--line);padding-left:24px}
+#dock .row{display:flex;gap:8px;align-items:center}#dock label{display:flex;gap:8px;align-items:center;white-space:nowrap;color:var(--mut)}
+#dock kbd{font:500 12px/1 Barlow,system-ui,sans-serif;border:1px solid currentColor;border-radius:4px;padding:3px 6px;opacity:.75}#gb>kbd{color:var(--mut)}
+#rev{background:var(--red);color:#fff;border:0;border-radius:6px;min-height:44px;padding:0 18px;font-weight:600;display:flex;align-items:center;gap:10px;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none}#rev:hover{background:#ad1318}#rev.on{background:#e0252b}
+#tach{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:baseline;padding-left:8px}#tach .b{font-size:26px;font-variant-numeric:tabular-nums;min-width:66px}#tach span{color:var(--mut)}
+#tach div{grid-column:1/-1;height:5px;border-radius:3px;overflow:hidden;background:linear-gradient(90deg,#e3e6e6 0 87%,#efb5b6 87%)}#tach i{display:block;height:100%;width:11%}
+#gb{display:flex;align-items:center;gap:8px}#gl{color:var(--mut)}
+#gears{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}#gears button{border:0;background:none;width:34px;min-height:34px;font-weight:500}#gears button+button{border-left:1px solid var(--line)}
+#gears button:hover{background:var(--fill)}#gears button[aria-pressed=true]{background:var(--ink);color:#fff}
+#play{min-width:92px}#snd{min-width:92px}#rpm{width:110px}#rpmv{min-width:70px;font-weight:500;color:var(--ink)}
+#read{display:flex;flex-wrap:wrap;gap:0 18px;font-size:14px;color:var(--mut);height:21px;overflow:hidden}#read b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+#strip{display:grid;grid-template-columns:auto 1fr;gap:0 8px;cursor:ew-resize;touch-action:none}
+#strip ol{list-style:none;margin:0;padding:0;display:grid;font-size:12px;line-height:1;color:var(--mut)}#strip li{display:flex;align-items:center;white-space:nowrap}
+#strip svg{width:100%;height:58px;display:block;border-radius:4px}
+#key{display:flex;gap:0 14px;font-size:13px;line-height:1.2;color:var(--mut);white-space:nowrap;overflow:hidden}#key span{flex:none}#key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:4px 9px;border-radius:5px;font-weight:500;font-size:14px;display:none;white-space:nowrap}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;pointer-events:none}#load .b{font-size:20px}#load span+i+span{color:var(--mut)}#load i{display:block;height:3px;width:min(280px,70vw);background:#0002;border-radius:3px;overflow:hidden}#load i b{display:block;height:100%;width:0;background:var(--red)}
+#carbox{left:16px;width:214px;padding:12px;display:grid;gap:7px;top:calc(var(--look,300px) + 10px);max-height:calc(100% - var(--look,300px) - var(--dock,140px) - 26px);overflow:auto;scrollbar-width:thin}
+#carbox h2{font-size:14px;font-weight:600;margin-top:5px}#carbox h2:first-of-type{margin-top:0}#carx{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{flex:1 1 auto;border:1px solid var(--line);background:var(--panel);border-radius:6px;min-height:32px;padding:0 8px;font-size:14px;font-weight:500;white-space:nowrap}.chips button:hover{border-color:#a9b0b2}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg{display:flex;background:var(--fill);border-radius:6px;padding:2px}.seg button{flex:1;border:0;background:none;min-height:30px;border-radius:5px;color:var(--mut);font-size:14px;font-weight:500}.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0f171a2e}
+.pr{display:grid;grid-template-columns:40px 1fr;align-items:center}#carbox .pr h2{margin:0}#panels{display:grid;grid-template-columns:1fr 1fr}#panels button{font-size:13px;padding:0 2px}.sws{display:flex}.sw{border:0;background:none;width:25px;height:30px;padding:0;display:grid;place-items:center;border-radius:50%}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid #0003}.sw[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:2px}
+@media(min-width:1001px){#carbtn{display:none!important}}
+#step,#more{display:none}#lost{inset:auto;left:50%;top:40%;transform:translate(-50%,-50%);padding:16px;width:min(300px,86vw);text-align:center;z-index:5}#lost p{margin:0 0 12px}
+@media(hover:none){#dock kbd{display:none}}
+@media(max-width:1500px) and (min-width:1001px){#info,#look{max-height:calc(100% - var(--head) - var(--dock,140px) - 88px)}}
+@media(max-width:1240px) and (min-width:1001px){#key{gap:0 10px;font-size:12px}#key span:last-child{display:none}#dock{gap:0 16px;padding-inline:14px}#dock .col+.col{padding-left:16px}#gears button{width:30px}#rpm{width:80px}}
+@media(max-width:1000px){
+ #carbox{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dock,250px) + 72px);z-index:3;max-height:52%}#carx{display:grid;position:absolute;right:4px;top:4px;width:44px;height:44px;place-items:center;border:0;background:none;color:var(--mut)}
+ .chips button,.seg button{min-height:40px}.pr{grid-template-columns:50px 1fr}.sw{width:44px;height:44px}.sw i{width:26px;height:26px}#panels button{font-size:14px}
+ #bar{height:auto;flex-wrap:wrap;gap:0 10px;padding:6px 8px 0 14px}#bar h1{flex:1}#scope{order:3;flex:1 0 100%;height:42px;margin:0 -8px 0 -14px;padding:0 4px;overflow-x:auto;scrollbar-width:none}
+ #look{left:0;right:0;top:92px;width:auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:none;border:0;box-shadow:none;padding:8px 14px}
+ #look button{flex:none;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:38px;padding:0 12px}
+ #info{top:auto;bottom:calc(var(--dock,250px) + 6px);left:8px;right:8px;width:auto;max-height:46%;z-index:2}
+ #tools{left:8px;right:8px;transform:none;max-width:none;overflow-x:auto;scrollbar-width:none}#tools>*{flex:none}#tools button{min-height:40px}#tools #mode button{min-height:38px}
+ #cutbox{left:8px;transform:none;bottom:calc(var(--dock,250px) + 72px)}#cutpos{width:min(100px,22vw)}#cutbox{gap:8px;padding-left:12px}#cutbox select,#cutbox .btn{min-height:38px}
+ #dock{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}#dock .col+.col{border:0;padding:0}
+ #gl{display:none}#gears{flex:1}#gears button{flex:1;min-height:40px}#dock .c2{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px!important}#dock .c2 .row,#dock .c2 .row>*{flex:none}#dock .btn,#dock select{min-height:40px}
+ #key,#read{display:none}#strip svg{height:38px}#strip ol{display:none}#strip{grid-template-columns:1fr}
+}
+@media(min-width:621px) and (max-width:1000px){#info{left:auto;right:14px;bottom:auto;top:150px;width:296px;max-height:calc(100% - var(--dock,250px) - 226px)}#tools{gap:4px}#tools label{padding:0 4px}#tools button{padding:0 9px}#expl{width:90px}}
+/* phones, upright or on their side */
+@media(max-width:620px),(max-height:500px){
+ #scope button{flex:none}#tools .w{display:none}
+ #carbox{bottom:calc(var(--dock) + var(--tools,96px) + 6px);max-height:min(56%,430px)}body.more #carbox{display:none}
+ #bar{flex-wrap:nowrap;height:48px;padding:0 8px 0 0;padding-left:env(safe-area-inset-left,0px);padding-right:max(8px,env(safe-area-inset-right,0px))}#bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #scope{order:0;flex:1;height:48px;margin:0;padding:0 4px}#scope button{padding:2px 12px 0}#details{min-height:40px;min-width:44px}
+ #look{top:48px;padding:7px 10px}#look button{min-height:40px}
+ #tools{flex-wrap:wrap;gap:6px;bottom:calc(var(--dock) + 0px);overflow:visible}#mode{flex:1 0 100%!important}#tools #mode button{flex:1 1 auto;padding:0 4px;min-height:38px;font-size:14px}#tools label{flex:1 1 90px;padding:0 4px 0 6px;min-width:0}#expl{flex:1;width:40px;min-width:0}#tools>button{padding:0 10px;font-size:14px}
+ #cutbox{left:8px;right:8px;bottom:calc(var(--dock) + var(--tools,96px) + 6px)}#cutpos{flex:1;width:40px;min-width:0}
+ #dock{display:flex;flex-wrap:wrap;gap:8px;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+ #dock .col,#dock .row,#dock .c2 .row,#gb{display:contents}
+ #rev{flex:1 1 170px;min-height:52px;justify-content:center;font-size:17px;order:1}#tach{flex:0 0 122px;align-content:center;order:2}#tach .b{min-width:64px}
+ #step{order:3;flex:1 1 130px;display:flex;align-items:stretch;border:1px solid var(--line);border-radius:6px;overflow:hidden;height:44px}#step button{flex:1;border:0;background:var(--fill);display:grid;place-items:center}#step button:active{background:#d9dddd}#gnow{min-width:44px;display:grid;place-items:center;font-size:18px;font-weight:600}
+ #dock #snd,#dock #more{display:inline-flex;min-height:44px;min-width:82px;order:4}
+ #gears,#dock #play,#dock #slow,#dock #ear,#dock .c2 label,#dock .col:last-child>*{display:none}
+ #dock.open #gears{display:flex;order:5;flex:1 0 100%}#dock.open #gears button{min-height:42px}#dock.open #play,#dock.open #slow,#dock.open #ear{display:inline-flex;order:6;flex:1 1 104px;min-width:0;padding:0 8px}#dock.open #play{flex:0 0 74px}body.more #tools,body.more #cutbox{display:none}
+ #dock.open .c2 label{display:flex;order:7;flex:1 0 100%}#dock.open #rpm{flex:1}#dock.open #strip{display:grid;order:8;flex:1 0 100%}
+ #dock select{font-size:16px}
+ #info{bottom:calc(var(--dock) - 2px);max-height:min(40%,340px)}#close{width:44px;height:44px;right:4px;top:4px}#info li button,#info summary{min-height:44px}#info .act button{min-height:44px}
+}
+@media(max-height:500px){
+ #bar,#scope{height:42px}#details{min-height:34px}
+ #look{top:42px;left:env(safe-area-inset-left,0px);right:auto;bottom:calc(var(--dock) + 2px);width:158px;flex-direction:column;overflow:hidden auto;gap:4px;padding:6px 8px;max-height:none}#look button{white-space:normal;min-height:36px;padding:4px 10px;font-size:14px}
+ #tools{left:calc(166px + env(safe-area-inset-left,0px));right:8px;flex-wrap:nowrap;overflow-x:auto;padding:4px}#mode{flex:none!important}#tools #mode button{padding:0 8px;min-height:34px}#tools>button{min-height:38px}#expl{width:80px}
+ #cutbox{left:auto;right:8px}#cutpos{width:110px}
+ #dock{flex-wrap:nowrap;padding-block:6px calc(6px + env(safe-area-inset-bottom,0px))}#dock.open{flex-wrap:wrap}#rev{min-height:44px;flex:1 1 120px}#step{flex:0 1 150px}#dock.open #gears{flex:1 1 300px}#dock.open #strip{display:none}
+ #info{left:auto;right:8px;top:50px;bottom:calc(var(--dock) + 56px);width:280px;max-height:none;height:max-content;max-height:calc(100% - var(--dock) - 108px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="view" aria-label="3D model. Drag to orbit, scroll to zoom, click a part."></div>
+<header id="bar"><h1>R53 garage diorama</h1><nav id="scope" aria-label="Area"></nav>
+ <button id="details" class="btn" type="button" aria-controls="info"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9.2v4.3M10 6.4v.1"/></svg><span>Details</span></button></header>
+<nav id="look" class="card" aria-label="Systems"></nav>
+<aside id="info" class="card" aria-label="Details"><div id="infoc" aria-live="polite"></div><button id="close" type="button" aria-label="Close details" title="Close (Esc)"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></aside>
+<section id="carbox" class="card" aria-label="Car controls" hidden><button id="carx" type="button" aria-label="Close car controls"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+ <h2>Open</h2><div id="panels" class="chips"></div>
+ <h2>Headlights</h2><div id="lamps" class="seg"></div><div id="signals" class="chips"></div>
+ <div class="pr"><h2>Paint</h2><div id="paint" class="sws"></div></div><div class="pr"><h2>Roof</h2><div id="roof" class="sws"></div></div></section>
+<div id="cutbox" class="card" hidden><label for="cutpos">Cut</label><input type="range" id="cutpos" min="0" max="1" step="0.002"><select id="cutaxis" aria-label="Cut direction"><option value="y">Lengthwise</option><option value="x">Across</option><option value="z">Level</option></select><button id="flip" class="btn" type="button">Flip side</button></div>
+<div id="tools" class="card" role="group" aria-label="View">
+ <div id="mode" role="group" aria-label="Style"></div>
+ <label for="expl">Explode <input type="range" id="expl" min="0" max="1" step="0.005" value="0"></label>
+ <button id="air" type="button" aria-pressed="false"><span>Fluids<span class="w"> and air</span></span></button>
+ <button id="carbtn" type="button" aria-controls="carbox" hidden>Car</button>
+ <button id="restore" type="button" hidden>Restore parts</button>
+ <button id="reset" type="button"><span>Reset<span class="w"> view</span></span></button>
+</div>
+<section id="dock" aria-label="Engine controls">
+ <div class="col">
+  <div class="row"><button id="rev" type="button" title="Hold to open the throttle, or hold W">Hold to rev <kbd>W</kbd></button>
+   <div id="tach" role="img" aria-label="Engine speed"><b id="tn" class="b">850</b><span>rpm</span><div><i id="tb"></i></div></div></div>
+  <div id="gb"><span id="gl">Gear</span><kbd title="Q shifts down">Q</kbd><div id="gears" role="group" aria-label="Gear. Q shifts down, E shifts up"></div><kbd title="E shifts up">E</kbd><div id="step" role="group" aria-label="Gear"><button id="gdn" type="button" aria-label="Shift down"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><b id="gnow" aria-live="polite">N</b><button id="gup" type="button" aria-label="Shift up"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg></button></div></div>
+  <button id="more" class="btn" type="button" aria-expanded="false" aria-controls="dock">More</button>
+ </div>
+ <div class="col c2">
+  <div class="row"><button id="play" class="btn" type="button">Pause</button><select id="slow" aria-label="Playback speed"><option value="1">Real time</option><option value="0.1">1/10 speed</option><option value="0.05" selected>1/20 speed</option><option value="0.02">1/50 speed</option><option value="0.005">1/200 speed</option></select></div>
+  <div class="row"><button id="snd" class="btn" type="button" aria-pressed="false">Sound</button><select id="ear" aria-label="Listen from"><option value="both">Beside the car</option><option value="bay">Bonnet open</option><option value="rear">At the tailpipes</option></select></div>
+  <div class="row"><label for="rpm">Hold at <input type="range" id="rpm" min="850" max="6500" step="50" value="850"><b id="rpmv">Idle</b></label></div>
+ </div>
+ <div class="col">
+  <div id="read"></div>
+  <div id="strip" title="Drag to turn the crank by hand"><ol id="cyl"></ol><svg id="svg" viewBox="0 0 720 100" preserveAspectRatio="none" role="img" aria-label="Stroke of each cylinder over two crank turns"></svg></div>
+  <div id="key"><span><i style="background:var(--in)"></i>Intake</span><span><i style="background:var(--co)"></i>Compression</span><span><i style="background:var(--po)"></i>Power</span><span><i style="background:var(--ex)"></i>Exhaust</span><span>Drag to turn the crank</span></div>
+ </div>
+</section>
+<div id="tip"></div>
+<div id="lost" class="card" role="alert" hidden><p>Your phone paused the 3D view to save memory.</p><button class="btn" type="button">Reload the model</button></div>
+<div id="load"><span class="b">Loading the model</span><i><b id="prog"></b></i><span id="msg">Fetching parts</span></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+
+</body>
+</html>
