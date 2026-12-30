@@ -11,6 +11,7 @@ Rev it, shift through the gears, cut it open, explode it, and click any part to 
 | Folder | What it holds |
 |---|---|
 | `site/` | The live page as published on 2026-12-29: page, code, part data and 3D meshes. Phones load `mesh-lite.json`; computers load the full meshes. |
+| `diorama/` | The whole car in a garage, built around this engine. Shares the meshes in `site/`. See its README to run it. |
 | `cad/` | STEP export of the engine and gearbox, zipped (about 80 MB unpacked). Does not include the rest of the engine bay. `scripts/` holds rebuilt part scripts and the tool that converts CAD for the app. |
 | `images/` | Screenshots of the page. `earlier/` holds previews of older versions, including the whole car view that was later removed. |
 
